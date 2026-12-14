@@ -8,9 +8,11 @@ const compression = require('compression');
 const { createProxy } = require('./proxy');
 const { errorPage } = require('./pages');
 const { toProxyPath, unproxyUrl } = require('./urls');
+const { parseRelayTarget, probeRelayTarget } = require('./probe');
 const pkg = require('../package.json');
 
-const HOME_FILE = path.join(__dirname, '..', 'public', 'index.html');
+const PUBLIC_DIR = path.join(__dirname, '..', 'public');
+const HOME_FILE = path.join(PUBLIC_DIR, 'index.html');
 const CLIENT_FILE = path.join(__dirname, 'client.js');
 
 function createApp(options = {}) {
@@ -66,6 +68,21 @@ function createApp(options = {}) {
       uptime: Math.round(process.uptime()),
     });
   });
+
+  // The Relay tab asks first whether the server answers, so a failed socket can
+  // say why instead of only "it did not open".
+  app.get('/__p/probe', async (req, res) => {
+    res.setHeader('cache-control', 'no-store');
+    const target = parseRelayTarget(req.query.target || req.query.url || '');
+    if (!target) {
+      res.status(400).json({ ok: false, detail: 'That is not a socket address. Try wss://host:port/path.' });
+      return;
+    }
+    const result = await probeRelayTarget(target, { allowPrivate: opts.allowPrivate });
+    res.status(result.ok ? 200 : 502).json(result);
+  });
+
+  app.use(express.static(PUBLIC_DIR, { index: false, maxAge: '300s' }));
 
   app.get('/__p/client.js', (req, res) => {
     res.setHeader('content-type', 'application/javascript; charset=utf-8');
