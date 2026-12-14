@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: meridian-proxy
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: PROXY_ALLOW_PRIVATE
+        value: "0"
