@@ -146,6 +146,12 @@ test('health, home page and client script are served', async (t) => {
 
   const home = await (await fetch(base + '/')).text();
   assert.ok(home.includes('value="https://bloxd.io"'), 'address bar defaults to bloxd.io');
+  assert.ok(home.includes('data-tab="relay"'), 'the start page has a Relay tab');
+  assert.ok(home.includes('/home.js'), 'the start page loads its script');
+
+  const styles = await fetch(base + '/home.css');
+  assert.equal(styles.status, 200);
+  assert.match(styles.headers.get('content-type'), /text\/css/);
 
   const client = await fetch(base + '/__p/client.js');
   assert.equal(client.status, 200);
@@ -153,6 +159,8 @@ test('health, home page and client script are served', async (t) => {
   const clientBody = await client.text();
   assert.ok(clientBody.includes('XMLHttpRequest.prototype.open'));
   assert.ok(clientBody.includes('NativeWebSocket'));
+  assert.ok(clientBody.includes('__PX_REWRITE_SOCKET__'), 'sockets have their own rewriter');
+  assert.ok(clientBody.includes(':80$'), 'a bare host with port 80 means ws');
 });
 
 test('a host with no trailing slash is redirected to one', async (t) => {
