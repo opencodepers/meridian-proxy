@@ -33,7 +33,9 @@ You can also open a site directly:
   `srcset`, `action`, `poster`, inline `style="url(...)"`, `<style>` blocks,
   `meta refresh`, `Location` headers, `Link` headers and `Set-Cookie` headers.
 - CSS `url()` and `@import` values are rewritten. JS and JSON files get their
-  absolute same-origin URLs rewritten too.
+  absolute same-origin URLs rewritten too, and the new value stays absolute: it
+  is `https://your-host/p/https/bloxd.io/path`, not a bare `/p/...` path. Site
+  code calls `new URL()` on those strings, and a relative path throws there.
 - A small client script (`/__p/client.js`) is injected into every HTML page. It
   rewrites `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`,
   `Worker`, `window.open`, `history` and DOM attributes as the page runs. That
