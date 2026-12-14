@@ -72,8 +72,12 @@ function rewriteRefresh(value, pageUrl) {
  * Rewrite plain http(s) URLs that point at the proxied page's host inside JS or
  * JSON text. WebSocket URLs are left alone on purpose: the injected client hook
  * turns them into absolute proxy URLs at runtime.
+ *
+ * The result must stay an absolute URL. Page code does `new URL(value)` on these
+ * strings, and a root-relative value throws "Invalid URL" there. So the proxy
+ * origin is put in front when it is known.
  */
-function rewriteJsText(text, pageUrl) {
+function rewriteJsText(text, pageUrl, proxyOrigin) {
   if (typeof text !== 'string' || !text) return text;
   let host;
   try {
@@ -84,8 +88,11 @@ function rewriteJsText(text, pageUrl) {
   if (!host) return text;
   const hostname = host.replace(/:\d+$/, '');
   const escaped = hostname.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const pattern = new RegExp('https?:\\/\\/' + escaped + '(?::(\\d+))?(?![\\w.-])', 'gi');
-  return text.replace(pattern, (whole, port) => '/p/https/' + hostname + (port ? ':' + port : ''));
+  const pattern = new RegExp('(https?):\\/\\/' + escaped + '(?::(\\d+))?(?![\\w.-])', 'gi');
+  const prefix = proxyOrigin ? String(proxyOrigin).replace(/\/+$/, '') : '';
+  return text.replace(pattern, (whole, scheme, port) =>
+    prefix + '/p/' + scheme.toLowerCase() + '/' + hostname + (port ? ':' + port : '')
+  );
 }
 
 function decodeAttributeValue(value) {
@@ -119,6 +126,14 @@ function findTagEnd(html, start) {
     if (ch === '>') return i;
   }
   return -1;
+}
+
+function isJavaScriptScriptTag(tag) {
+  const match = /\stype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(tag);
+  if (!match) return true;
+  const type = (match[1] || match[2] || match[3] || '').trim().toLowerCase();
+  if (!type) return true;
+  return type === 'module' || type.indexOf('javascript') !== -1 || type.indexOf('ecmascript') !== -1;
 }
 
 const ATTRIBUTE_PATTERN = /([^\s"'<>/=]+)(?:(\s*=\s*)("([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
