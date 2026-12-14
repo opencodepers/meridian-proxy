@@ -135,16 +135,30 @@ test('CSS url() and @import are rewritten', () => {
   assert.ok(out.includes('url(/p/https/fonts.example.com/f.woff)'), 'cross origin proxied');
 });
 
+const PROXY = 'https://proxy.example.com';
+
 test('JS text rewrites same-origin http(s) URLs only', () => {
   const js = 'fetch("https://bloxd.io/api?x=1"); var u = "https://notbloxd.io/x"; var w = "wss://bloxd.io/socket";';
-  const out = rewriteJsText(js, PAGE);
-  assert.ok(out.includes('"/p/https/bloxd.io/api?x=1"'));
+  const out = rewriteJsText(js, PAGE, PROXY);
+  assert.ok(out.includes('"https://proxy.example.com/p/https/bloxd.io/api?x=1"'), out);
   assert.ok(out.includes('"https://notbloxd.io/x"'), 'other host untouched');
   assert.ok(out.includes('"wss://bloxd.io/socket"'), 'websocket left to the client hook');
 });
 
+test('a rewritten JS URL is still a valid absolute URL', () => {
+  const out = rewriteJsText('var redirect = "https://bloxd.io/auth-callback/discord";', PAGE, PROXY);
+  const value = /"([^"]+)"/.exec(out)[1];
+  assert.equal(new URL(value).origin, 'https://proxy.example.com');
+  assert.equal(new URL(value).pathname, '/p/https/bloxd.io/auth-callback/discord');
+});
+
+test('a plain http URL keeps its own scheme in the proxy path', () => {
+  const out = rewriteJsText('"http://bloxd.io:8080/x"', PAGE, PROXY);
+  assert.equal(out, '"https://proxy.example.com/p/http/bloxd.io:8080/x"');
+});
+
 test('JS text does not rewrite a lookalike host', () => {
-  const out = rewriteJsText('"https://bloxd.io.evil.example/x"', PAGE);
+  const out = rewriteJsText('"https://bloxd.io.evil.example/x"', PAGE, PROXY);
   assert.equal(out, '"https://bloxd.io.evil.example/x"');
 });
 
