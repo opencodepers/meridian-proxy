@@ -5,8 +5,8 @@ address bar. It opens **https://bloxd.io** by default, so Cudic can play the gam
 through his own address when the real one is blocked.
 
 You can type any address. The server fetches the page, rewrites its links, files
-and redirects, and sends everything back under one origin. WebSockets pass
-through, so a real browser game still connects.
+and redirects, and sends everything back under one origin. Sockets pass through
+to any host and port, so a browser game or an Eaglercraft client still connects.
 
 ## Run it
 
@@ -40,14 +40,64 @@ You can also open a site directly:
   rewrites `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`,
   `Worker`, `window.open`, `history` and DOM attributes as the page runs. That
   covers script-made requests and nodes added after load.
-- WebSockets are passed through on the HTTP upgrade path. The browser opens
-  `wss://your-host/p/wss/bloxd.io/socket` and the proxy connects to
-  `wss://bloxd.io/socket`. Cookie and `Origin` headers are fixed up.
+- Sockets are passed through on the HTTP upgrade path. The browser opens
+  `wss://your-host/p/wss/host:port/path` and the proxy opens
+  `wss://host:port/path`. Cookie and `Origin` headers are fixed up.
 - Cookies stay per site. A cookie set by `bloxd.io` gets the path
   `/p/https/bloxd.io`, so it is never sent to another proxied site.
 - Large and binary responses are streamed. HTML is buffered only so it can be
   rewritten. Compression is on for text.
 - `/healthz` returns `{"status":"ok"}` for uptime checks.
+
+## Eaglercraft and other game servers
+
+A game client that runs in the browser opens its own socket to a server address
+that the player types. Meridian Proxy carries that socket.
+
+### Use the Relay tab
+
+1. Open the start page and choose **Relay**.
+2. Type the address your client uses. Both forms work:
+   - `wss://server.example.com`
+   - `server.example.com:8080`
+3. Press **Connect**. The tab checks the server, opens the socket, and shows
+   **OK** with the proxy address, or the reason it failed.
+4. Press **Copy** to copy the proxy address.
+
+In a typed address, no scheme means `wss`. Port 80 means `ws`. Any other port is
+kept as it is.
+
+### Or let the page do it
+
+In a page that the proxy serves, every `ws://` and `wss://` connection already
+goes through the proxy. That includes:
+
+- an address the player types into the page at run time,
+- an address the page builds from a bare host name such as
+  `server.example.com:8080`,
+- a socket to a host that is not the page's own host.
+
+So an Eaglercraft client that is itself loaded through the proxy can reach a
+server without any change to the client.
+
+### What it does
+
+- `/p/wss/<host>:<port>/<path>` and `/p/ws/<host>:<port>/<path>` reach any
+  public host on any port.
+- The socket is a byte pipe. Frames, both text and binary, go through untouched.
+  The proxy never holds a whole frame in memory, so a big Minecraft frame is
+  fine. The tests send a 2 MB binary frame and compare every byte.
+- The proxy sets `Host` and `Origin` to match the game server, and passes the
+  cookies of that site.
+
+### What it cannot do
+
+- Local and private addresses stay blocked, unless you set
+  `PROXY_ALLOW_PRIVATE=1` on your own machine.
+- The game server's certificate is checked. A server with a self-signed or
+  expired certificate fails, the same as it would in the browser.
+- The game's own bot check can still refuse a proxy address. See **Limits**.
+- It carries WebSocket only. It does not carry raw UDP or a non-HTTP protocol.
 
 ## Put it on a host
 
@@ -58,7 +108,7 @@ docker build -t meridian-proxy .
 docker run -p 3000:3000 -e PORT=3000 meridian-proxy
 ```
 
-Put a TLS proxy in front (Caddy, nginx, or the host's own TLS). WebSockets must
+Put a TLS proxy in front (Caddy, nginx, or the host's own TLS). Sockets must
 be allowed through. On nginx add:
 
 ```nginx
@@ -76,7 +126,7 @@ and apply. Or make a Web Service by hand:
 - Start command: `npm start`
 - Health check path: `/healthz`
 
-Render sets `PORT` itself and terminates TLS. WebSockets work on the free plan.
+Render sets `PORT` itself and terminates TLS. Sockets work on the free plan.
 
 ### Railway (one click)
 
@@ -84,7 +134,7 @@ Render sets `PORT` itself and terminates TLS. WebSockets work on the free plan.
 2. Pick the repo. Railway finds Node and runs `npm start`.
 3. Open **Settings > Networking > Generate Domain**.
 
-Railway sets `PORT`. WebSockets work with no extra setting.
+Railway sets `PORT`. Sockets work with no extra setting.
 
 ### Fly.io (one click)
 
@@ -93,13 +143,13 @@ fly launch --no-deploy   # keeps the included fly.toml
 fly deploy
 ```
 
-Then `fly open`. Fly allows WebSockets by default. Change `app` and
+Then `fly open`. Fly allows sockets by default. Change `app` and
 `primary_region` in `fly.toml` first.
 
 ### GitHub Pages cannot run this
 
 GitHub Pages only serves static files. This proxy needs a Node.js server for
-fetching, rewriting and WebSocket upgrades. Use one of the hosts above.
+fetching, rewriting and socket upgrades. Use one of the hosts above.
 
 ## Settings
 
@@ -116,10 +166,9 @@ fetching, rewriting and WebSocket upgrades. Use one of the hosts above.
 npm test
 ```
 
-The tests use `node:test` and cover the rewriter, the HTTP path and the
-WebSocket path. The WebSocket test starts a real socket server, connects through
-the proxy, and checks text frames, binary frames, the path, the `Host` header and
-the `Origin` header.
+The tests use `node:test`. They cover the rewriter, the HTTP path, the socket
+path, a 2 MB binary frame, an any-host and any-port socket, and one real public
+socket that is relayed through the proxy.
 
 ## Limits
 
@@ -129,20 +178,26 @@ the `Origin` header.
   unchanged.
 - Non-UTF-8 HTML is read as UTF-8.
 - A very long URL split across two stream chunks (over 4 KB) may not be rewritten.
-- Sites behind Cloudflare bot checks, reCAPTCHA or a login wall can still refuse
-  the proxy. reCAPTCHA checks the address in the browser against a list of
-  allowed sites, so a game that needs it may stop at that step. The proxy sends
-  the real `Host`, `Origin` and `Referer`, but a site can block any client it
-  wants.
-- A browser without a working GPU cannot show the 3D game, even when the page
-  and the proxy are fine.
+- **reCAPTCHA cannot pass through a proxy.** bloxd.io and some other games check
+  the browser with reCAPTCHA v3, and the site key is bound to the game's own
+  domains. On a proxy address the widget reports
+  `ERROR for site owner: Invalid domain for site key`, so no token is made and
+  the game does not start. No proxy-side change can pass that check; it is the
+  game's own block.
+- **Login callbacks cannot pass either.** Google, Discord, Apple and Microsoft
+  logins send the browser back to an address registered by the game, such as
+  `https://bloxd.io/auth-callback/discord`. A proxy address is not that address,
+  so the login is refused.
+- A browser without a working GPU cannot show a 3D game, even when the page and
+  the proxy are fine.
 - A URL that a script builds without the client hook (for example a root-relative
   path inside injected CSS) is sent to the right site with one short redirect,
   as long as the request carries the proxied page as `Referer`.
 - Service workers inside a proxied page are not adjusted. If a site registers
   one, its cache scope can be wrong.
-- This is an open proxy. Anyone who can reach it can fetch pages through it.
-  Add a login or a network rule before you make it public.
+- This is an open socket relay as well as an open web proxy. Anyone who can
+  reach it can open a socket to any public host. Add a login or a network rule
+  before you make it public.
 
 ## What this proxy does not do
 
