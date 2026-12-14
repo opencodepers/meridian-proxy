@@ -69,6 +69,10 @@ function prepareRequestHeaders(req, target) {
   // Keep the address the browser used. req.headers.host becomes the site's host
   // below, and the response needs the public address to build absolute URLs.
   if (!req.pxPublicHost) req.pxPublicHost = req.headers.host || '';
+  if (req.pxSecure === undefined) {
+    const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+    req.pxSecure = Boolean(req.secure) || proto === 'https';
+  }
   req.headers['accept-encoding'] = 'identity';
   req.headers.host = target.host;
   if (req.headers.origin) req.headers.origin = socketOrigin(target.scheme, target.host);
@@ -261,7 +265,8 @@ function handleUpstreamResponse(proxyRes, req, res, opts) {
   const pageUrl = target ? target.target.href : '';
   const status = proxyRes.statusCode || 502;
   const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
-  const isSecure = req.secure || forwardedProto === 'https';
+  const isSecure =
+    req.pxSecure === undefined ? Boolean(req.secure) || forwardedProto === 'https' : req.pxSecure;
   const proxyOrigin = (isSecure ? 'https://' : 'http://') + (req.pxPublicHost || req.headers.host || '');
 
   const headers = {};
