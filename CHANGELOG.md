@@ -2,6 +2,25 @@
 
 All notable changes to this project are in this file.
 
+## 1.3.0 — 2026-12-14
+
+An in-game join through the relay is now proven.
+
+- A plain EaglercraftX 1.8.8 client (`eaglercraftx.pages.dev`) loaded through the
+  proxy booted, reached its server list, connected to a real game server, and
+  Cudic played. The relay carries the real game protocol, not only the socket.
+- README: the "Eaglercraft and other game servers" section now says a join works
+  end to end, and how to open a client page through the proxy so its sockets go
+  through the relay.
+- README: new part "Passing a server's VPN check". Connect once, copy the code
+  from the disconnect screen, enter it with your in-game name on the server's own
+  verify page, then reconnect.
+- README limits: two real limits replace the old unproven-join note. A server
+  with a VPN or hosting block needs its own verification page (ArchMC refuses,
+  CarrotCraft verifies), and `eaglercraft.com`'s play page needs its own signed
+  launch, so it cannot start a client from a proxy address.
+- No code change.
+
 ## 1.2.0 — 2026-12-14
 
 Socket relay for game clients such as Eaglercraft.
