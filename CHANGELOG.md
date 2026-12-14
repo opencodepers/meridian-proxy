@@ -2,6 +2,21 @@
 
 All notable changes to this project are in this file.
 
+## 1.1.0 — 2026-12-14
+
+Fix: a game could not be joined through the proxy.
+
+- JS, JSON and CSS text rewriting now puts the proxy's own address in front of
+  every rewritten link, so the link stays an absolute URL. Before, the link was
+  a root-relative `/p/...` path, and site code that calls `new URL(value)` threw
+  `TypeError: Invalid URL`. On bloxd.io that error stopped the account setup, so
+  the social WebSocket never opened: the "Top Custom Games" row stayed empty and
+  the lobby list never loaded.
+- The public address of the proxy is kept before the `Host` header is changed to
+  the site's host. Responses need it to build those absolute links.
+- Tests: a rewritten link must parse as an absolute URL, and a plain `http` link
+  keeps its own scheme in the proxy path.
+
 ## 1.0.0 — 2026-12-14
 
 First release.
