@@ -66,6 +66,9 @@ function socketOrigin(scheme, host) {
 }
 
 function prepareRequestHeaders(req, target) {
+  // Keep the address the browser used. req.headers.host becomes the site's host
+  // below, and the response needs the public address to build absolute URLs.
+  if (!req.pxPublicHost) req.pxPublicHost = req.headers.host || '';
   req.headers['accept-encoding'] = 'identity';
   req.headers.host = target.host;
   if (req.headers.origin) req.headers.origin = socketOrigin(target.scheme, target.host);
@@ -78,9 +81,10 @@ function prepareRequestHeaders(req, target) {
   }
 }
 
-function createTextRewriter(kind, pageUrl) {
+function createTextRewriter(kind, pageUrl, proxyOrigin) {
   const decoder = new StringDecoder('utf8');
-  const rewrite = (text) => (kind === 'css' ? rewriteCss(text, { pageUrl }) : rewriteJsText(text, pageUrl));
+  const rewrite = (text) =>
+    kind === 'css' ? rewriteCss(text, { pageUrl }) : rewriteJsText(text, pageUrl, proxyOrigin);
   let tail = '';
 
   return new Transform({
@@ -256,7 +260,9 @@ function handleUpstreamResponse(proxyRes, req, res, opts) {
   const target = req.pxTarget;
   const pageUrl = target ? target.target.href : '';
   const status = proxyRes.statusCode || 502;
-  const isSecure = req.secure || req.headers['x-forwarded-proto'] === 'https';
+  const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+  const isSecure = req.secure || forwardedProto === 'https';
+  const proxyOrigin = (isSecure ? 'https://' : 'http://') + (req.pxPublicHost || req.headers.host || '');
 
   const headers = {};
   for (const [rawKey, value] of Object.entries(proxyRes.headers)) {
@@ -346,7 +352,7 @@ function handleUpstreamResponse(proxyRes, req, res, opts) {
   if (isCssType(contentType) || isJsType(contentType) || isJsonType(contentType)) {
     res.setHeader('content-type', withUtf8(contentType));
     const kind = isCssType(contentType) ? 'css' : 'js';
-    const rewriter = createTextRewriter(kind, pageUrl);
+    const rewriter = createTextRewriter(kind, pageUrl, proxyOrigin);
     proxyRes.pipe(rewriter);
     rewriter.pipe(res);
     rewriter.on('error', () => res.destroy());
