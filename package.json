@@ -1,0 +1,31 @@
+{
+  "name": "meridian-proxy",
+  "version": "1.0.0",
+  "description": "A small self-hosted web proxy. Its home page opens bloxd.io on your own address.",
+  "license": "MIT",
+  "author": "Cudic",
+  "type": "commonjs",
+  "main": "server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "keywords": [
+    "proxy",
+    "web-proxy",
+    "websocket",
+    "self-hosted",
+    "bloxd"
+  ],
+  "dependencies": {
+    "compression": "^1.7.4",
+    "express": "^4.21.2",
+    "http-proxy": "^1.18.1"
+  },
+  "devDependencies": {
+    "ws": "^8.18.0"
+  }
+}
