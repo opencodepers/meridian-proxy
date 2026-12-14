@@ -44,6 +44,34 @@
     return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
   }
 
+  /**
+   * Every socket a page opens goes through the proxy, to any host and port.
+   * Eaglercraft-type clients take a server address from the player, and some
+   * build it from a bare host name with no scheme. A bare name means wss,
+   * or ws when the port is 80. The outer scheme is always the proxy's own.
+   */
+  function rewriteSocket(value) {
+    var text = value === null || value === undefined ? '' : String(value).trim();
+    if (!text) return text;
+    if (isProxied(text)) return text;
+    if (/^wss?:\/\//i.test(text)) {
+      try {
+        return socketBase() + proxyPath(new URL(text));
+      } catch (error) {
+        return text;
+      }
+    }
+    if (/^[a-z][a-z0-9+.-]*:\/\//i.test(text)) return text;
+    var match = /^([^/?#]+)([\s\S]*)$/.exec(text);
+    if (!match || !match[1]) return text;
+    var hostPart = match[1];
+    var rest = match[2] || '';
+    if (!rest) rest = '/';
+    else if (rest.charAt(0) === '?' || rest.charAt(0) === '#') rest = '/' + rest;
+    var scheme = /:80$/.test(hostPart) ? 'ws' : 'wss';
+    return socketBase() + PREFIX + scheme + '/' + hostPart + rest;
+  }
+
   function rewrite(value) {
     if (typeof value !== 'string' || !value) return value;
     if (SKIP.test(value)) return value;
@@ -170,7 +198,7 @@
   var NativeWebSocket = window.WebSocket;
   if (typeof NativeWebSocket === 'function') {
     var ProxiedWebSocket = function (url, protocols) {
-      var target = rewrite(String(url));
+      var target = rewriteSocket(url);
       if (protocols === undefined) return new NativeWebSocket(target);
       return new NativeWebSocket(target, protocols);
     };
@@ -356,4 +384,5 @@
   }
 
   window.__PX_REWRITE__ = rewrite;
+  window.__PX_REWRITE_SOCKET__ = rewriteSocket;
 })();
