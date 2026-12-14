@@ -38,7 +38,7 @@ test('the proxy serves rewritten HTML, CSS, JS, redirects and cookies', async (t
     }
     if (req.url === '/app.js') {
       res.writeHead(200, { 'content-type': 'application/javascript' });
-      res.end('fetch("/api/me"); var u = "/plain.js";');
+      res.end('fetch("/api/me"); var u = "/plain.js"; var abs = "http://' + req.headers.host + '/abs";');
       return;
     }
     if (req.url === '/go') {
@@ -93,6 +93,10 @@ test('the proxy serves rewritten HTML, CSS, JS, redirects and cookies', async (t
   const js = await (await fetch(proxied + '/app.js')).text();
   assert.ok(js.includes('fetch("/api/me")'), 'relative fetch is left to the client hook');
   assert.ok(js.includes('var u = "/plain.js"'), 'relative url kept');
+  assert.ok(
+    js.includes('var abs = "http://127.0.0.1:' + proxyPort + '/p/http/127.0.0.1:' + upstreamPort + '/abs"'),
+    'absolute same-site url stays absolute so new URL() works: ' + js
+  );
 
   const redirect = await fetch(proxied + '/go', { redirect: 'manual' });
   assert.equal(redirect.status, 302);
