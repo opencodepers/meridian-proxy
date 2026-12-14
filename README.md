@@ -80,6 +80,33 @@ goes through the proxy. That includes:
 So an Eaglercraft client that is itself loaded through the proxy can reach a
 server without any change to the client.
 
+### A join works end to end
+
+A full join is proven through the relay. Cudic loaded a plain EaglercraftX 1.8.8
+client from `eaglercraftx.pages.dev` through the proxy. The client booted, showed
+its server list, connected to a real game server, and he played. The relay
+carries the real game protocol, not only the socket.
+
+To let someone else run a client through the proxy, open the client page through
+the proxy, for example `/p/https/eaglercraftx.pages.dev/`. The page hook sends
+the client's sockets through the relay. No client setting or file change is
+needed.
+
+### Passing a server's VPN check
+
+Some game servers block VPN and hosting addresses. Those servers refuse a proxy
+address too. Several of them give you a way through:
+
+1. Connect once. The server disconnects you and shows a code.
+2. Copy the code.
+3. Open the server's own verify page in a new tab. For CarrotCraft (MercuryMC)
+   it is `verify.carrot-craft.org`.
+4. Enter the code and your Minecraft name there.
+5. Reconnect. The server lets you in.
+
+The verify page says the check lasts for your future logins from the same
+network. Keep the same proxy address, or do the check again.
+
 ### What it does
 
 - `/p/wss/<host>:<port>/<path>` and `/p/ws/<host>:<port>/<path>` reach any
@@ -96,9 +123,8 @@ server without any change to the client.
   `PROXY_ALLOW_PRIVATE=1` on your own machine.
 - The game server's certificate is checked. A server with a self-signed or
   expired certificate fails, the same as it would in the browser.
-- The game's own bot check can still refuse a proxy address, and a game server can
-  refuse the proxy itself: one public Eaglercraft server answered `403` while two
-  others accepted the socket. See **Limits**.
+- The game's own bot check can still refuse a proxy address, and a game server
+  can refuse the proxy when it blocks VPN and hosting addresses. See **Limits**.
 - It carries WebSocket only. It does not carry raw UDP or a non-HTTP protocol.
 
 ## Put it on a host
@@ -186,9 +212,18 @@ socket that is relayed through the proxy.
   `ERROR for site owner: Invalid domain for site key`, so no token is made and
   the game does not start. No proxy-side change can pass that check; it is the
   game's own block.
-- **A game server can refuse the proxy address on its own.** In a live check, two
-  public Eaglercraft servers accepted the relayed socket and stayed open, and one
-  answered `403`. That block is on the server side, not in the proxy.
+- **A server with a VPN or hosting block needs its own verification page.** Some
+  Eaglercraft servers refuse VPN and hosting addresses, and a proxy address is
+  one of those. ArchMC answers `VPN Detected — VPNs are not allowed on our
+  network` and gives no way through. CarrotCraft (MercuryMC) gives a code on the
+  disconnect screen: enter the code and your Minecraft name on
+  `verify.carrot-craft.org`, then reconnect. See **Passing a server's VPN
+  check**.
+- **eaglercraft.com's own play page needs its own signed launch.** Its game host
+  `iframe.eaglercraft.org` answers `401` without the site's signed launch token,
+  so the version buttons stay disabled when that page is opened through a proxy.
+  That gate is the site's own. Use a client page that runs on its own, such as
+  `eaglercraftx.pages.dev`.
 - **Login callbacks cannot pass either.** Google, Discord, Apple and Microsoft
   logins send the browser back to an address registered by the game, such as
   `https://bloxd.io/auth-callback/discord`. A proxy address is not that address,
