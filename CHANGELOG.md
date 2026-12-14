@@ -2,6 +2,30 @@
 
 All notable changes to this project are in this file.
 
+## 1.2.0 — 2026-12-14
+
+Socket relay for game clients such as Eaglercraft.
+
+- Any public host and port can be reached at `/p/wss/<host>:<port>/<path>`.
+  Local and private addresses stay blocked unless `PROXY_ALLOW_PRIVATE=1`.
+- The injected client now sends every `ws://` and `wss://` connection through the
+  proxy, also when the page builds the address at run time, and also when the
+  address is a bare host name with no scheme (`server.example.com:8080`). A bare
+  name means `wss`; port 80 means `ws`.
+- New **Relay** tab on the start page. Type a server address, see the proxy
+  address, copy it, and see whether the socket opens.
+- New `/__p/probe` endpoint. It tries the TCP or TLS connection first, so the
+  Relay tab can say why a socket did not open.
+- Frame limits raised in the tests to 64 MB payload and a 2 MB binary frame is
+  proven byte for byte. The relay itself is a byte pipe: it never holds a whole
+  frame.
+- New test: a real public socket (`wss://ws.postman-echo.com/raw`) is relayed
+  through the proxy. 26 tests pass.
+- The start page styles and script moved to `public/home.css` and
+  `public/home.js`.
+- README: new section "Eaglercraft and other game servers", and the reCAPTCHA
+  and login-callback limits are written down as known limits.
+
 ## 1.1.0 — 2026-12-14
 
 Fix: a game could not be joined through the proxy.
