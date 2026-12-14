@@ -96,7 +96,9 @@ server without any change to the client.
   `PROXY_ALLOW_PRIVATE=1` on your own machine.
 - The game server's certificate is checked. A server with a self-signed or
   expired certificate fails, the same as it would in the browser.
-- The game's own bot check can still refuse a proxy address. See **Limits**.
+- The game's own bot check can still refuse a proxy address, and a game server can
+  refuse the proxy itself: one public Eaglercraft server answered `403` while two
+  others accepted the socket. See **Limits**.
 - It carries WebSocket only. It does not carry raw UDP or a non-HTTP protocol.
 
 ## Put it on a host
@@ -184,6 +186,9 @@ socket that is relayed through the proxy.
   `ERROR for site owner: Invalid domain for site key`, so no token is made and
   the game does not start. No proxy-side change can pass that check; it is the
   game's own block.
+- **A game server can refuse the proxy address on its own.** In a live check, two
+  public Eaglercraft servers accepted the relayed socket and stayed open, and one
+  answered `403`. That block is on the server side, not in the proxy.
 - **Login callbacks cannot pass either.** Google, Discord, Apple and Microsoft
   logins send the browser back to an address registered by the game, such as
   `https://bloxd.io/auth-callback/discord`. A proxy address is not that address,
