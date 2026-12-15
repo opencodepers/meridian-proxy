@@ -250,8 +250,8 @@ test('a page over 12 MB gets the hook before its first script and its WebSocket 
   assert.deepEqual(
     calls.sockets.map((call) => call.url),
     [
-      'ws://127.0.0.1:' + proxyPort + '/p/wss/tuff.ws/',
-      'ws://127.0.0.1:' + proxyPort + '/p/wss/tuffest.org/',
+      'ws://127.0.0.1:' + proxyPort + '/p/wss/tuff.ws:443/',
+      'ws://127.0.0.1:' + proxyPort + '/p/wss/tuffest.org:443/',
     ],
     'WebSocket goes through the proxy even after the page captures the constructor'
   );
