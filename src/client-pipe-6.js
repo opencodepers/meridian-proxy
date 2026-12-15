@@ -58,5 +58,7 @@
   });
 
   window.WebSocket = PipeWebSocket;
-  window.__PX_WS_TRANSPORT_KEY__ = PX_TRANSPORT_KEY;ÂˆÚ[™İË—×ÔÑÑUÕS”ÔÔ•×ÈH™\]Y\İY˜[œÜÜÂŸJJ
-NÂ‚
+  window.__PX_WS_TRANSPORT_KEY__ = PX_TRANSPORT_KEY;
+  window.__PX_GET_TRANSPORT__ = pxRequestedTransport;
+})();
+

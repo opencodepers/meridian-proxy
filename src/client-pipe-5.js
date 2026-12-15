@@ -42,7 +42,7 @@
     }
 
     function send(data) {
-      if (state === 2 || state === 3) throw new Error('WebSocket is already in CLOSING or CLOSED STATE');
+      if (state === 2 || state === 3) throw new Error('WebSocket is already in CLOSING or CLOSED state');
       var size = 0;
       if (typeof data === 'string') size = data.length;
       else if (data && typeof data.byteLength === 'number') size = data.byteLength;
