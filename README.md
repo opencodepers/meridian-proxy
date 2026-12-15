@@ -45,8 +45,9 @@ You can also open a site directly:
   `wss://host:port/path`. Cookie and `Origin` headers are fixed up.
 - Cookies stay per site. A cookie set by `bloxd.io` gets the path
   `/p/https/bloxd.io`, so it is never sent to another proxied site.
-- Large and binary responses are streamed. HTML is buffered only so it can be
-  rewritten. Compression is on for text.
+- Large and binary responses are streamed. HTML up to 12 MB is buffered so its
+  links can be rewritten; larger HTML is streamed with the client hook injected
+  in its first part. Compression is on for text.
 - `/healthz` returns `{"status":"ok"}` for uptime checks.
 
 ## Eaglercraft and other game servers
@@ -79,6 +80,15 @@ goes through the proxy. That includes:
 
 So an Eaglercraft client that is itself loaded through the proxy can reach a
 server without any change to the client.
+
+The hook goes into every HTML page, including very large single-file clients.
+For example, the EaglercraftX 1.20.6 WASM-GC page at
+`/p/https/gx-launcher.github.io/game/1.20.6-wasm/index.html` is about 47.6 MB.
+The proxy streams that page, injects the hook right after `<head>` before the
+page's own inline scripts, and passes the rest through unchanged. The hook is
+running before the client can capture `WebSocket`, so the client's sockets go
+through `/p/wss/...`. The `Worker` wrapper is in place before page scripts run
+too.
 
 ### A join works end to end
 
@@ -195,15 +205,18 @@ npm test
 ```
 
 The tests use `node:test`. They cover the rewriter, the HTTP path, the socket
-path, a 2 MB binary frame, an any-host and any-port socket, and one real public
-socket that is relayed through the proxy.
+path, a 2 MB binary frame, an any-host and any-port socket, one real public
+socket that is relayed through the proxy, and a 12.5 MB HTML page whose hook is
+injected before its first script.
 
 ## Limits
 
 - One origin, path prefix. Sites that hard-code `location.host` checks, or that
   need a separate cookie domain per asset host, can break.
-- HTML is read into memory to rewrite it. Pages above 12 MB are passed through
-  unchanged.
+- Small HTML (up to 12 MB) is read into memory to rewrite its links. Larger
+  HTML is streamed: the client hook is still injected right after `<head>` (or
+  before the first `<script>`), and the rest of the page is passed through
+  unchanged without link rewriting.
 - Non-UTF-8 HTML is read as UTF-8.
 - A very long URL split across two stream chunks (over 4 KB) may not be rewritten.
 - **reCAPTCHA cannot pass through a proxy.** bloxd.io and some other games check
