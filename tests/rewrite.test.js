@@ -11,6 +11,7 @@ const {
   rewriteLocation,
   rewriteLinkHeader,
   rewriteSetCookie,
+  createHtmlStreamInjector,
 } = require('../src/rewrite');
 
 const PAGE = 'https://bloxd.io/play';
@@ -102,6 +103,33 @@ test('HTML gets the client script and the config before app scripts', () => {
   assert.ok(injectAt < out.indexOf('/p/https/bloxd.io/app.js'), 'client script comes first');
   assert.ok(out.includes('window.__PX__='), 'config injected');
   assert.ok(out.includes('https://bloxd.io/play'), 'config holds the page url');
+});
+
+async function runStreamingInjector(html, chunks) {
+  const injector = createHtmlStreamInjector(PAGE);
+  const out = [];
+  injector.on('data', (chunk) => out.push(chunk));
+  const done = new Promise((resolve, reject) => {
+    injector.on('end', resolve);
+    injector.on('error', reject);
+  });
+  for (const chunk of chunks) injector.write(Buffer.from(chunk));
+  injector.end(Buffer.from(html));
+  await done;
+  return Buffer.concat(out).toString('utf8');
+}
+
+test('the streaming injector handles a head or script tag split across chunks', async () => {
+  const splitHead = await runStreamingInjector('ad><script>var app = 1;</script>', ['<html><he']);
+  assert.ok(splitHead.includes('<head><script>window.__PX__='), splitHead);
+  assert.ok(splitHead.includes('window.__PX__='), 'hook is injected');
+  assert.ok(splitHead.indexOf('/__p/client.js') < splitHead.indexOf('var app = 1;'), 'hook comes first');
+  assert.ok(!splitHead.includes('<he<script'), 'head tag stayed intact');
+
+  const splitScript = await runStreamingInjector('ipt>var app = 2;</script>', ['<html><body><scr']);
+  assert.ok(splitScript.includes('<script>window.__PX__='), splitScript);
+  assert.ok(splitScript.indexOf('/__p/client.js') < splitScript.indexOf('var app = 2;'), 'hook comes first');
+  assert.ok(splitScript.includes('<script>var app = 2;</script>'), 'original script tag stayed intact');
 });
 
 test('HTML comments, inline scripts and text are left alone', () => {
