@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
+const vm = require('node:vm');
 
 const { createServer } = require('../server');
 
@@ -15,6 +16,46 @@ function listen(server) {
 
 function close(server) {
   return new Promise((resolve) => server.close(() => resolve()));
+}
+
+function loadClientHook(clientBody, pageUrl, calls) {
+  const page = new URL(pageUrl);
+  function FakeElement() {}
+  FakeElement.prototype.setAttribute = function (name, value) {
+    if (!this.attributes) this.attributes = {};
+    this.attributes[name] = value;
+  };
+  function FakeWebSocket(url, protocols) {
+    calls.sockets.push(protocols === undefined ? { url } : { url, protocols });
+  }
+  FakeWebSocket.CONNECTING = 0;
+  FakeWebSocket.OPEN = 1;
+  FakeWebSocket.CLOSING = 2;
+  FakeWebSocket.CLOSED = 3;
+  function FakeXMLHttpRequest() {}
+  FakeXMLHttpRequest.prototype.open = function () {};
+  function FakeWorker(url) {
+    calls.workers.push(url);
+  }
+  const sandbox = {
+    URL,
+    location: {
+      protocol: page.protocol,
+      host: page.host,
+      origin: page.origin,
+      pathname: page.pathname,
+    },
+    navigator: {},
+    history: {},
+    Element: FakeElement,
+    XMLHttpRequest: FakeXMLHttpRequest,
+    WebSocket: FakeWebSocket,
+    Worker: FakeWorker,
+    console,
+  };
+  sandbox.window = sandbox;
+  vm.runInNewContext(clientBody, sandbox);
+  return sandbox;
 }
 
 const PAGE = [
@@ -132,6 +173,94 @@ test('the proxy serves rewritten HTML, CSS, JS, redirects and cookies', async (t
   const missing = await fetch(base + '/p/http/127.0.0.1:1/');
   assert.equal(missing.status, 502);
   assert.ok((await missing.text()).includes('This site did not answer'));
+});
+
+const LARGE_BODY_SIZE = 12 * 1024 * 1024 + 512 * 1024;
+const LARGE_FILL = Buffer.alloc(256 * 1024, 0x61);
+const LARGE_HEAD_1 = '<!doctype html><html><he';
+const LARGE_HEAD_2 =
+  'ad><meta charset="utf-8"><script>window.__APP_SCRIPT__ = true;</script><body>';
+const LARGE_TAIL = '</body></html>';
+const LARGE_PAGE_SIZE =
+  Buffer.byteLength(LARGE_HEAD_1 + LARGE_HEAD_2 + LARGE_TAIL) + LARGE_BODY_SIZE;
+
+test('a page over 12 MB gets the hook before its first script and its WebSocket is rewritten', async (t) => {
+  const upstream = http.createServer((req, res) => {
+    if (req.url !== '/big' && req.url !== '/big-chunked') {
+      res.writeHead(404, { 'content-type': 'text/plain' });
+      res.end('not found');
+      return;
+    }
+    const headers = { 'content-type': 'text/html; charset=utf-8' };
+    if (req.url === '/big') headers['content-length'] = String(LARGE_PAGE_SIZE);
+    res.writeHead(200, headers);
+    res.write(LARGE_HEAD_1);
+    res.write(LARGE_HEAD_2);
+    let left = LARGE_BODY_SIZE;
+    const pump = () => {
+      while (left > 0) {
+        const take = Math.min(left, LARGE_FILL.length);
+        left -= take;
+        const chunk = take === LARGE_FILL.length ? LARGE_FILL : LARGE_FILL.subarray(0, take);
+        if (!res.write(chunk)) {
+          res.once('drain', pump);
+          return;
+        }
+      }
+      res.end(LARGE_TAIL);
+    };
+    pump();
+  });
+
+  const upstreamPort = await listen(upstream);
+  const proxy = createServer({ allowPrivate: true, log: false });
+  const proxyPort = await listen(proxy);
+  t.after(async () => {
+    await close(proxy);
+    await close(upstream);
+  });
+
+  const base = 'http://127.0.0.1:' + proxyPort;
+  const proxied = base + '/p/http/127.0.0.1:' + upstreamPort;
+
+  for (const path of ['/big', '/big-chunked']) {
+    const response = await fetch(proxied + path);
+    assert.equal(response.status, 200, path);
+    const body = Buffer.from(await response.arrayBuffer());
+    assert.ok(body.length > LARGE_BODY_SIZE, path + ' is still over 12 MB');
+    assert.ok(body.length > LARGE_PAGE_SIZE, path + ' has the added hook');
+    assert.ok(body.length < LARGE_PAGE_SIZE + 4096, path + ' has no other added bytes');
+    assert.equal(body.subarray(-LARGE_TAIL.length).toString('utf8'), LARGE_TAIL, path + ' tail');
+
+    const html = body.toString('utf8');
+    const hookAt = html.indexOf('/__p/client.js');
+    const appAt = html.indexOf('window.__APP_SCRIPT__');
+    assert.ok(hookAt > 0, path + ' has the client hook');
+    assert.equal(html.split('/__p/client.js').length - 1, 1, path + ' adds one hook');
+    assert.ok(html.includes('<head><script>window.__PX__='), path + ' injects after the split head tag');
+    assert.ok(hookAt < appAt, path + ' hook comes before the first page script');
+  }
+
+  const clientBody = await (await fetch(base + '/__p/client.js')).text();
+  const calls = { sockets: [], workers: [] };
+  const sandbox = loadClientHook(clientBody, proxied + '/big', calls);
+  const CapturedWebSocket = sandbox.WebSocket;
+  new CapturedWebSocket('wss://tuff.ws/');
+  new sandbox.WebSocket('wss://tuffest.org/');
+  assert.deepEqual(
+    calls.sockets.map((call) => call.url),
+    [
+      'ws://127.0.0.1:' + proxyPort + '/p/wss/tuff.ws/',
+      'ws://127.0.0.1:' + proxyPort + '/p/wss/tuffest.org/',
+    ],
+    'WebSocket goes through the proxy even after the page captures the constructor'
+  );
+  new sandbox.Worker('/worker.js');
+  assert.deepEqual(
+    calls.workers,
+    ['/p/http/127.0.0.1:' + upstreamPort + '/worker.js'],
+    'Worker URL is rewritten too'
+  );
 });
 
 test('health, home page and client script are served', async (t) => {
