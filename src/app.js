@@ -13,7 +13,7 @@ const pkg = require('../package.json');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const HOME_FILE = path.join(PUBLIC_DIR, 'index.html');
-const CLIENT_FILE = path.join(__dirname, 'client.js');
+const CLIENT_FILES = ['client.js', 'client-rewrite.js', 'client-net.js', 'client-dom.js'].map((name) => path.join(__dirname, name));
 
 function createApp(options = {}) {
   const opts = {
@@ -24,7 +24,7 @@ function createApp(options = {}) {
   };
 
   const homeHtml = fs.readFileSync(HOME_FILE);
-  const clientScript = fs.readFileSync(CLIENT_FILE);
+  const clientScript = Buffer.concat(CLIENT_FILES.map((file) => fs.readFileSync(file)));
   const { middleware, handleUpgrade } = createProxy(opts);
 
   const app = express();
