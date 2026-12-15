@@ -12,6 +12,7 @@ const {
   rewriteLocation,
   rewriteLinkHeader,
   rewriteSetCookie,
+  createHtmlStreamInjector,
 } = require('./rewrite');
 const { errorPage } = require('./pages');
 
@@ -67,7 +68,7 @@ function socketOrigin(scheme, host) {
 
 function prepareRequestHeaders(req, target) {
   // Keep the address the browser used. req.headers.host becomes the site's host
-  // below, and the response needs the public address to build absolute URLs.
+  // below, and responses need the public address to build absolute URLs.
   if (!req.pxPublicHost) req.pxPublicHost = req.headers.host || '';
   if (req.pxSecure === undefined) {
     const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
@@ -265,8 +266,7 @@ function handleUpstreamResponse(proxyRes, req, res, opts) {
   const pageUrl = target ? target.target.href : '';
   const status = proxyRes.statusCode || 502;
   const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
-  const isSecure =
-    req.pxSecure === undefined ? Boolean(req.secure) || forwardedProto === 'https' : req.pxSecure;
+  const isSecure = req.pxSecure === undefined ? Boolean(req.secure) || forwardedProto === 'https' : req.pxSecure;
   const proxyOrigin = (isSecure ? 'https://' : 'http://') + (req.pxPublicHost || req.headers.host || '');
 
   const headers = {};
@@ -319,18 +319,44 @@ function handleUpstreamResponse(proxyRes, req, res, opts) {
 
   if (isHtmlType(contentType) || isSvgType(contentType)) {
     res.setHeader('content-type', withUtf8(contentType));
+    const svg = isSvgType(contentType);
+    const declaredLength = Number(proxyRes.headers['content-length']);
+    const knownLarge = !svg && Number.isFinite(declaredLength) && declaredLength > MAX_BUFFERED_HTML;
+
+    if (knownLarge) {
+      const injector = createHtmlStreamInjector(pageUrl);
+      injector.on('error', () => res.destroy());
+      proxyRes.on('error', () => res.destroy());
+      proxyRes.pipe(injector).pipe(res);
+      return;
+    }
+
     let chunks = [];
     let size = 0;
     let streamed = false;
+    let injector = null;
+
+    const startStreaming = (prefix) => {
+      streamed = true;
+      if (svg) {
+        res.write(prefix);
+        return;
+      }
+      injector = createHtmlStreamInjector(pageUrl);
+      injector.on('error', () => res.destroy());
+      injector.pipe(res);
+      injector.write(prefix);
+    };
 
     const finish = () => {
       if (streamed) {
-        res.end();
+        if (injector) injector.end();
+        else res.end();
         return;
       }
       const text = Buffer.concat(chunks).toString('utf8');
       chunks = [];
-      const body = isSvgType(contentType)
+      const body = svg
         ? rewriteHtml(text, { pageUrl, inject: false })
         : rewriteHtml(text, { pageUrl });
       res.end(body);
@@ -338,15 +364,23 @@ function handleUpstreamResponse(proxyRes, req, res, opts) {
 
     proxyRes.on('data', (chunk) => {
       if (streamed) {
-        res.write(chunk);
+        if (injector) {
+          if (!injector.write(chunk)) {
+            proxyRes.pause();
+            injector.once('drain', () => proxyRes.resume());
+          }
+        } else if (!res.write(chunk)) {
+          proxyRes.pause();
+          res.once('drain', () => proxyRes.resume());
+        }
         return;
       }
       chunks.push(chunk);
       size += chunk.length;
       if (size > MAX_BUFFERED_HTML) {
-        streamed = true;
-        res.write(Buffer.concat(chunks));
+        const prefix = Buffer.concat(chunks);
         chunks = [];
+        startStreaming(prefix);
       }
     });
     proxyRes.on('end', finish);
