@@ -1,6 +1,6 @@
 {
   "name": "meridian-proxy",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "A small self-hosted web proxy. Its home page opens bloxd.io on your own address.",
   "license": "MIT",
   "author": "Cudic",

@@ -93,7 +93,7 @@
   }
 
   ['pushState', 'replaceState'].forEach(function (key) {
-    var native = history[key];
+    var native = history+key];
     if (typeof native !== 'function') return;
     history[key] = function (state, title, url) {
       try {
@@ -138,4 +138,3 @@
 
   window.__PX_REWRITE__ = rewrite;
   window.__PX_REWRITE_SOCKET__ = rewriteSocket;
-})();
