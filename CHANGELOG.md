@@ -2,6 +2,28 @@
 
 All notable changes to this project are in this file.
 
+## 1.4.0 — 2026-12-15
+
+Fix: a large single-file Eaglercraft page had no client hook, so its sockets
+went straight from the browser and a blocked network could not join.
+
+- The proxy now injects the client hook into every HTML page, however large.
+  HTML above 12 MB is streamed instead of passed through unchanged. The hook is
+  placed right after the opening `<head>` or before the first `<script>`, before
+  the page's own inline scripts. Only the first 64 KB is scanned; a `<head>` or
+  `<script>` tag split across stream chunks is handled, and the rest of the page
+  streams through byte for byte.
+- A large page with a `Content-Length` streams from the first chunk. A page with
+  no declared length starts streaming when it crosses 12 MB. The 12 MB buffer
+  path for small pages is unchanged.
+- The EaglercraftX 1.20.6 WASM-GC page from `gx-launcher.github.io` (about
+  47.6 MB) now gets `/__p/client.js` before its first inline script, so
+  `WebSocket` and `Worker` calls are rewritten to `/p/...`.
+- README: updated the 12 MB limit wording and the Eaglercraft section.
+- Tests: 28 pass. New tests cover a 12.5 MB HTML page with a split `<head>` tag,
+  hook placement before the first script, and rewritten `WebSocket` and `Worker`
+  URLs, plus streaming-injector chunk boundaries.
+
 ## 1.3.0 — 2026-12-14
 
 An in-game join through the relay is now proven.
