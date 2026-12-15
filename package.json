@@ -1,10 +1,31 @@
-ewogICJuYW1lIjogIm1lcmlkaWFuLXByb3h5IiwKICAidmVyc2lvbiI6ICIxLjQuMCIsCiAgImRlc2NyaXB0aW9uIjogIkEgc21hbGwgc2VsZi1ob3N0ZWQgd2ViIHByb3h5LiBJdHMgaG9tZSBwYWdl
-IG9wZW5zIGJsb3hkLmlvIG9uIHlvdXIgb3duIGFkZHJlc3MuIiwKICAibGljZW5zZSI6ICJNSVQi
-LAogICJhdXRob3IiOiAiQ3VkaWMiLAogICJ0eXBlIjogImNvbW1vbmpzIiwKICAibWFpbiI6ICJz
-ZXJ2ZXIuanMiLAogICJlbmdpbmVzIjogewogICAgIm5vZGUiOiAiPj0yMCIKICB9LAogICJzY3Jp
-cHRzIjogewogICAgInN0YXJ0IjogIm5vZGUgc2VydmVyLmpzIiwKICAgICJ0ZXN0IjogIm5vZGUg
-LS10ZXN0IgogIH0sCiAgImtleXdvcmRzIjogWwogICAgInByb3h5IiwKICAgICJ3ZWItcHJveHki
-LAogICAgIndlYnNvY2tldCIsCiAgICAic2VsZi1ob3N0ZWQiLAogICAgImJsb3hkIgogIF0sCiAg
-ImRlcGVuZGVuY2llcyI6IHsKICAgICJjb21wcmVzc2lvbiI6ICJeMS43LjQiLAogICAgImV4cHJl
-c3MiOiAiXjQuMjEuMiIsCiAgICAiaHR0cC1wcm94eSI6ICJeMS4xOC4xIgogIH0sCiAgImRldkRl
-cGVuZGVuY2llcyI6IHsKICAgICJ3cyI6ICJeOC4xOC4wIgogIH0KfQo=
+{
+  "name": "meridian-proxy",
+  "version": "1.4.0",
+  "description": "A small self-hosted web proxy. Its home page opens bloxd.io on your own address.",
+  "license": "MIT",
+  "author": "Cudic",
+  "type": "commonjs",
+  "main": "server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "keywords": [
+    "proxy",
+    "web-proxy",
+    "websocket",
+    "self-hosted",
+    "bloxd"
+  ],
+  "dependencies": {
+    "compression": "^1.7.4",
+    "express": "^4.21.2",
+    "http-proxy": "^1.18.1"
+  },
+  "devDependencies": {
+    "ws": "^8.18.0"
+  }
+}
