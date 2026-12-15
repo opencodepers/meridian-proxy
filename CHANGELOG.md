@@ -2,6 +2,34 @@
 
 All notable changes to this project are in this file.
 
+## 1.5.0 — 2026-12-15
+
+New HTTPS pipe transport for networks that block WebSocket upgrades.
+
+- New `/__p/pipe/<host>:<port>/<path>` endpoint. The server opens one upstream
+  TCP/TLS connection per session, sends upstream bytes with POST requests, and
+  returns downstream bytes as binary chunked records from a streaming GET, with
+  a short-poll GET fallback. Heartbeats keep idle streams alive. Queues are
+  bounded and pause upstream rather than dropping bytes; sessions close their
+  upstream socket and time out when dead. The same host allow-list and path
+  checks as `/p/wss/` apply. Handshake bytes are not logged.
+- The client hook now wraps WebSocket with a WebSocket-compatible object
+  (`send`, `onmessage`, `onclose`, `close`, `bufferedAmount`, `binaryType`). If
+  the native WebSocket errors or closes before open, it retries that socket
+  once over the pipe. It also honours `?__px_pipe=1` and
+  `window.__PX_TRANSPORT__ = 'pipe' | 'poll' | 'socket'`, and remembers the mode
+  that worked in localStorage `__px_ws_transport` so later visits skip the dead
+  attempt. `?__px_transport=socket` forces normal sockets again.
+- Tests: 33 pass. New tests cover 1 MB ordered echo in both directions, bounded
+  queues, heartbeats, polling, the blocked-WebSocket fallback (200 KB binary
+  echo), forced pipe and poll modes, real TuffNET login with play packets and
+  its initial burst rate, and real CarrotCraft login (which reached the server
+  and returned its own VPN verification message).
+- Browser check: `tests/browser-pipe-harness.js` served a page with native
+  WebSockets blocked; the hook fell back to the pipe, got its 128 KB echo back
+  byte for byte, and saved the pipe mode.
+- README: new section on the HTTPS pipe transport and its slower speed.
+
 ## 1.4.0 — 2026-12-15
 
 Fix: a large single-file Eaglercraft page had no client hook, so its sockets

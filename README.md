@@ -48,6 +48,10 @@ You can also open a site directly:
 - Large and binary responses are streamed. HTML up to 12 MB is buffered so its
   links can be rewritten; larger HTML is streamed with the client hook injected
   in its first part. Compression is on for text.
+- When WebSocket upgrades are blocked, the client hook can move a socket onto
+  ordinary HTTPS requests at `/__p/pipe/<host>:<port>/<path>`: POST requests
+  carry outgoing bytes and a streaming GET (with a polling GET fallback) carries
+  incoming bytes. Both sides use one upstream TCP/TLS connection.
 - `/healthz` returns `{"status":"ok"}` for uptime checks.
 
 ## Eaglercraft and other game servers
@@ -89,6 +93,21 @@ page's own inline scripts, and passes the rest through unchanged. The hook is
 running before the client can capture `WebSocket`, so the client's sockets go
 through `/p/wss/...`. The `Worker` wrapper is in place before page scripts run
 too.
+
+### When a network blocks WebSocket upgrades
+
+When a network blocks WebSocket upgrades, the client hook retries a failed
+socket once over the HTTPS pipe at `/__p/pipe/<host>:<port>/<path>`. The hook
+keeps a normal WebSocket-compatible object for the page: it sends outgoing bytes
+with POST requests and receives incoming bytes from a streaming GET, with a
+polling GET fallback. The server opens one upstream TCP/TLS connection per
+session, keeps queued bytes bounded, sends a heartbeat every few seconds, and
+times out dead sessions. This pipe is slower than a direct socket, so the hook
+still tries a normal socket first and remembers which mode worked in
+localStorage for later visits. To force the pipe, add `?__px_pipe=1` to the page
+address, or set `window.__PX_TRANSPORT__` to `'pipe'` (or `'poll'`); use
+`?__px_transport=socket` to force a normal socket again. At school, open
+a client page with `?__px_pipe=1` to skip the failed WebSocket attempt.
 
 ### A join works end to end
 
@@ -207,7 +226,11 @@ npm test
 The tests use `node:test`. They cover the rewriter, the HTTP path, the socket
 path, a 2 MB binary frame, an any-host and any-port socket, one real public
 socket that is relayed through the proxy, and a 12.5 MB HTML page whose hook is
-injected before its first script.
+injected before its first script. They also cover the HTTPS pipe: ordered bytes
+with a 1 MB loopback burst, heartbeats and polling, a blocked WebSocket falling
+back from the page hook, and real TuffNET and CarrotCraft handshakes through the
+pipe. `tests/browser-pipe-harness.js` serves a page for a real browser check
+with native WebSockets blocked.
 
 ## Limits
 
