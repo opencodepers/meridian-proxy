@@ -75,7 +75,7 @@ test('query flag forces pipe and polling fallback carries a socket without strea
   });
   assert.deepEqual(await pollReply, [4, 5, 6]);
   assert.equal(pollCalls.length, 0, 'poll mode skipped the native WebSocket attempt');
-  assert.ok( pollFetchLog.some((url) => url.includes('op=poll')), 'polling GET was used');
+  assert.ok(pollFetchLog.some((url) => url.includes('op=poll')), 'polling GET was used');
   assert.ok(!pollFetchLog.some((url) => url.includes('op=stream')), 'streaming GET was not used');
   await delay(150);
 });

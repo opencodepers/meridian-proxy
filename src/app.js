@@ -9,11 +9,30 @@ const { createProxy } = require('./proxy');
 const { errorPage } = require('./pages');
 const { toProxyPath, unproxyUrl } = require('./urls');
 const { parseRelayTarget, probeRelayTarget } = require('./probe');
+const { createPipeEndpoint } = require('./pipe');
 const pkg = require('../package.json');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const HOME_FILE = path.join(PUBLIC_DIR, 'index.html');
-const CLIENT_FILES = ['client.js', 'client-rewrite.js', 'client-net.js', 'client-dom.js'].map((name) => path.join(__dirname, name));
+const CLIENT_FILES = [
+  'client.js',
+  'client-rewrite.js',
+  'client-net.js',
+  'client-dom.js',
+  'client-wsproto.js',
+  'client-ws-frames.js',
+  'client-pipe-session.js',
+  'client-pipe-session-2.js',
+  'client-pipe-session-3.js',
+  'client-pipe.js',
+  'client-pipe-2.js',
+  'client-pipe-3.js',
+  'client-pipe-4.js',
+  'client-pipe-5a.js',
+  'client-pipe-5b.js',
+  'client-pipe-6a.js',
+  'client-pipe-6b.js',
+].map((name) => path.join(__dirname, name));
 
 function createApp(options = {}) {
   const opts = {
@@ -26,6 +45,7 @@ function createApp(options = {}) {
   const homeHtml = fs.readFileSync(HOME_FILE);
   const clientScript = Buffer.concat(CLIENT_FILES.map((file) => fs.readFileSync(file)));
   const { middleware, handleUpgrade } = createProxy(opts);
+  const pipe = createPipeEndpoint({ ...opts, ...(options.pipe || {}) });
 
   const app = express();
   app.disable('x-powered-by');
@@ -34,6 +54,7 @@ function createApp(options = {}) {
   app.use(
     compression({
       filter(req, res) {
+        if (req.path && req.path.startsWith('/__p/pipe/')) return false;
         const type = String(res.getHeader('content-type') || '');
         if (/text\/event-stream/i.test(type)) return false;
         return compression.filter(req, res);
@@ -81,6 +102,8 @@ function createApp(options = {}) {
     const result = await probeRelayTarget(target, { allowPrivate: opts.allowPrivate });
     res.status(result.ok ? 200 : 502).json(result);
   });
+
+  app.use(pipe.middleware);
 
   app.use(express.static(PUBLIC_DIR, { index: false, maxAge: '300s' }));
 
@@ -133,7 +156,7 @@ function createApp(options = {}) {
     );
   });
 
-  return { app, proxy: { handleUpgrade } };
+  return { app, proxy: { handleUpgrade, closePipe: pipe.closeAll } };
 }
 
 module.exports = { createApp };

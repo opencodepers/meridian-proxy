@@ -6,6 +6,9 @@ const { createApp } = require('./src/app');
 function createServer(options = {}) {
   const { app, proxy } = createApp(options);
   const server = http.createServer(app);
+  server.closePipe = () => {
+    if (proxy.closePipe) proxy.closePipe();
+  };
 
   server.on('upgrade', (req, socket, head) => {
     proxy.handleUpgrade(req, socket, head);
