@@ -36,4 +36,59 @@
       </svg>
       <label for="address" class="sr-only">Site address</label>
       <input id="address" name="address" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" value="https://bloxd.io" aria-label="Site address">
-      <button type="submit">Open</b
+      <button type="submit">Open</button>
+    </form>
+
+    <p class="hint" id="hint">bloxd.io is set as the start page. Press Enter to open it.</p>
+
+    <p class="notice">
+      <span class="dot"></span>
+      <span><strong>Local only.</strong> This proxy runs on your server. It keeps no history and writes no traffic to disk.</span>
+    </p>
+  </main>
+
+  <main id="panel-relay" hidden>
+    <p class="eyebrow">Socket relay</p>
+    <h1>Reach a game server from here.</h1>
+    <p class="lead">
+      Type the server address your game client uses. The proxy opens the socket for you, to any
+      public host and port, and keeps it open while you play.
+    </p>
+
+    <form class="bar" id="relay-form" autocomplete="off" novalidate>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <path d="M4 12a8 8 0 0 1 8-8h4M20 12a8 8 0 0 1-8 8H8"></path>
+        <path d="M14 2l4 2-4 2M10 18l-4 2 4 2"></path>
+      </svg>
+      <label for="server" class="sr-only">Server address</label>
+      <input id="server" name="server" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="wss://server.example.com:8080" aria-label="Server address">
+      <button type="submit">Connect</button>
+    </form>
+
+    <p class="hint" id="relay-hint">For example wss://server.example.com or server.example.com:8080. No scheme means wss.</p>
+
+    <div class="relay-out" id="relay-out" hidden>
+      <div class="relay-row">
+        <span class="relay-label">Proxy address</span>
+        <code id="relay-url"></code>
+        <button type="button" class="copy" id="relay-copy">Copy</button>
+      </div>
+      <p class="status wait" id="relay-status"><span class="dot"></span><span id="relay-status-text">Not connected.</span></p>
+    </div>
+
+    <p class="notice">
+      <span class="dot"></span>
+      <span><strong>Any public host and port.</strong> Local and private addresses stay blocked. A game's own bot check can still refuse this address.</span>
+    </p>
+  </main>
+
+  <footer>
+    <span>Meridian Proxy 1.6.0</span>
+    <span class="gap"></span>
+    <a href="/healthz">Health</a>
+    <span>MIT</span>
+  </footer>
+</div>
+<script src="/home.js"></script>
+</body>
+</html>
