@@ -48,23 +48,61 @@
       else if (data && typeof data.byteLength === 'number') size = data.byteLength;
       else if (data && typeof data.size === 'number') size = data.size;
       queuedBuffered += size;
+
+      // Copy the bytes now. Eaglercraft's WASM client reuses its packet buffer
+      // as soon as send() returns, so copying later in the promise chain can
+      // send the next packet's bytes instead of this one.
+      var prepared = null;
+      var prepareError = null;
+      var prepareDone = false;
+      var finishPrepare = null;
+      pxPrepareOutgoing(data, function (error, item) {
+        prepareDone = true;
+        prepareError = error || null;
+        prepared = item || null;
+        if (finishPrepare) {
+          var done = finishPrepare;
+          finishPrepare = null;
+          done();
+        }
+      });
+      var waitPrepare = prepareDone
+        ? null
+        : new Promise(function (resolve) {
+            finishPrepare = resolve;
+          });
+
       prepareChain = prepareChain
         .then(function () {
-          return new Promise(function (resolve) {
-            pxPrepareOutgoing(data, function (error, item) {
-              if (error || !item) {
-                queuedBuffered -= size;
-                if (queuedBuffered < 0) queuedBuffered = 0;
-                resolve();
-                return;
+          var deliver = function () {
+            if (prepareError || !prepared) {
+              queuedBuffered -= size;
+              if (queuedBuffered < 0) queuedBuffered = 0;
+              return;
+            }
+            var item = prepared;
+            item.size = size;
+            item.nativeData = typeof data === 'string' ? data : item.payload.buffer;
+            if (state === 0 || (pipeStarted && !pipeOpened && !activeNative)) {
+              sendQueue.push(item);
+            } else if (state === 1 && activeNative) {
+              try {
+                activeNative.send(item.nativeData);
+              } catch (sendError) {
+                callHandlers('error', {
+                  message: sendError && sendError.message ? sendError.message : 'send failed',
+                });
               }
-              item.size = size;
-              item.nativeData = data;
-              if (state === 0 || (pipeStarted && !pipeOpened && !activeNative)) {
-                sendQueue.push(item);
-              } else if (state === 1 && activeNative) {
-                try {
-                  activeNative.send(item.nativeData);
-                } catch (sendError) {
-                  callHandlers('error', {
-                    message: sendError && sendError.message ? sendError.message : 'send failed',
+              queuedBuffered -= size;
+              if (queuedBuffered < 0) queuedBuffered = 0;
+            } else if (state === 1 && pipe && pipeOpened) {
+              sendPipePrepared(item);
+            } else {
+              queuedBuffered -= size;
+              if (queuedBuffered < 0) queuedBuffered = 0;
+            }
+          };
+          return waitPrepare ? waitPrepare.then(deliver) : deliver();
+        })
+        .catch(function () {});
+    }

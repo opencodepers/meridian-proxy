@@ -1,20 +1,3 @@
-                  });
-                }
-                queuedBuffered -= size;
-                if (queuedBuffered < 0) queuedBuffered = 0;
-              } else if (state === 1 && pipe && pipeOpened) {
-                sendPipePrepared(item);
-              } else {
-                queuedBuffered -= size;
-                if (queuedBuffered < 0) queuedBuffered = 0;
-              }
-              resolve();
-            });
-          });
-        })
-        .catch(function () {});
-    }
-
     function finishLocalClose(code, reason) {
       if (state === 3) return;
       setState(3);

@@ -96,3 +96,62 @@ test('client hook falls back from a blocked WebSocket to the HTTPS pipe and reme
   await delay(150);
 });
 
+test('client hook snapshots binary frames before the caller reuses the buffer', async (t) => {
+  const upstream = http.createServer((req, res) => {
+    res.writeHead(404);
+    res.end();
+  });
+  const wss = new WebSocketServer({ server: upstream, path: '/echo', maxPayload: 64 * 1024 * 1024 });
+  wss.on('connection', (socket) => {
+    socket.on('message', (data, isBinary) => socket.send(data, { binary: isBinary }));
+  });
+  const upstreamPort = await listen(upstream);
+  const proxy = createServer({ allowPrivate: true, log: false, pipe: { heartbeatMs: 300, endedTtlMs: 300 } });
+  const proxyPort = await listen(proxy);
+
+  t.after(async () => {
+    proxy.closePipe();
+    proxy.closeAllConnections();
+    await close(proxy);
+    wss.clients.forEach((client) => client.terminate());
+    wss.close();
+    await close(upstream);
+  });
+
+  const base = 'http://127.0.0.1:' + proxyPort;
+  const pageUrl = base + '/p/http/127.0.0.1:' + upstreamPort + '/test-page';
+  const nativeCalls = [];
+  const { sandbox } = loadClientInSandbox(pageUrl, createBlockedWebSocket(nativeCalls), { search: '?__px_pipe=1' });
+  const ws = new sandbox.WebSocket('ws://127.0.0.1:' + upstreamPort + '/echo');
+  ws.binaryType = 'arraybuffer';
+  const replies = [];
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('buffer snapshot echo timed out')), 10000);
+    ws.onopen = () => {
+      // Eaglercraft 1.20.6 sends a packet, then reuses the same buffer for the
+      // next packet as soon as send() returns.
+      const first = new Uint8Array([0x07, 4, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+      ws.send(first.buffer);
+      first[0] = 0x08;
+      first.fill(0xaa, 1);
+      const second = new Uint8Array(8).fill(0x55);
+      second[0] = 0x08;
+      ws.send(second.buffer);
+      second.fill(0);
+    };
+    ws.onmessage = (event) => {
+      replies.push(Array.from(new Uint8Array(event.data)));
+      if (replies.length === 2) {
+        clearTimeout(timer);
+        ws.close();
+        resolve();
+      }
+    };
+    ws.onerror = () => reject(new Error('buffer snapshot socket error'));
+  });
+
+  assert.deepEqual(replies[0], [0x07, 4, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 'first frame kept the bytes from send() time');
+  assert.deepEqual(replies[1], [0x08, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55], 'second frame kept its own bytes');
+  assert.equal(nativeCalls.length, 0, 'the forced pipe test never built a native socket');
+});
+
