@@ -2,6 +2,34 @@
 
 All notable changes to this project are in this file.
 
+## 1.6.0 — 2026-12-17
+
+Fix: the EaglercraftX 1.20.6 WASM-GC client showed its server list and pinged
+servers, but joining showed `connect.failed` / `Server Error Code 2` /
+`Invalid Packet`.
+
+- Cause: the WebSocket hook copied binary data later in a promise chain. The
+  1.20.6 WASM client reuses its packet buffer as soon as `send()` returns, so
+  its 81-byte profile packet (`0x07 ...`) left the hook with the first byte
+  replaced by the `0x08` finish packet. The server decoded a malformed profile
+  packet and answered `0xff 0x02 "Invalid Packet"`. The native and pipe paths
+  both send through that chain.
+- Fix: `src/client-pipe-5a.js` now snapshots binary data synchronously inside
+  `send()`, before queueing or chaining. Native sends use that snapshot too.
+- Regression test: `tests/pipe/client-cases.js` sends a binary frame, changes
+  the buffer immediately, sends a second frame from a reused buffer, and checks
+  that the echo matches the bytes at send time. It fails before this fix.
+- Proven on a real join with the gx-launcher 1.20.6-wasm page through the HTTPS
+  pipe: VoidsentMC answered login success (`0x09`) and sent play packets; the
+  client entered the server. Existing TuffNET and CarrotCraft pipe tests pass.
+  TuffNET delivered its initial play burst (about 87 KB); CarrotCraft returned
+  its own VPN verification message.
+- 34 tests pass.
+- README: new gx-launcher 1.20.6-wasm section with the exact proxy URL and how
+  to join, including the pipe flag for blocked networks.
+- Version bumped to 1.6.0 in `package.json`, the home page footer, and the
+  health check.
+
 ## 1.5.0 — 2026-12-15
 
 New HTTPS pipe transport for networks that block WebSocket upgrades.
@@ -129,6 +157,6 @@ First release.
   compression for text.
 - Health endpoint at `/healthz`.
 - Styled error page when a site refuses the connection.
-- Optional block on local and private upstream addresses.
+- Optional block on local and upstream private addresses.
 - Tests with `node:test` for the rewriter, the HTTP path and the WebSocket path.
 - Dockerfile, `render.yaml`, `fly.toml`, and host notes.
