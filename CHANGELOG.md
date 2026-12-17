@@ -2,6 +2,25 @@
 
 All notable changes to this project are in this file.
 
+## 1.6.2 — 2026-12-17
+
+Fix: the EaglercraftX 1.8.8 page reached its proxy socket but timed out during
+the Minecraft handshake.
+
+- Cause: EaglercraftX 1.8.8 registers its socket listeners as objects with a
+  `handleEvent` method. The WebSocket wrapper used by the client hook accepted
+  only function listeners, so the game never received the `open` event and
+  never sent its handshake.
+- Fix: `src/client-pipe-2.js` now accepts function listeners and objects with
+  `handleEvent` in `addEventListener`, calls the object's `handleEvent`, and
+  still removes the same object in `removeEventListener`.
+- Regression test: `tests/pipe/client-cases.js` joins an echo socket with
+  `handleEvent` listener objects, checks the open, message and close events,
+  and checks that `removeEventListener` removes an object listener.
+- CrazyGames URL rewriting is unchanged.
+- Version bumped to 1.6.2 in `package.json`, the home page footer, and the
+  health check.
+
 ## 1.6.1 — 2026-12-17
 
 Fix: CrazyGames stayed on its loading skeletons and never showed the game list.
@@ -182,6 +201,6 @@ First release.
   compression for text.
 - Health endpoint at `/healthz`.
 - Styled error page when a site refuses the connection.
-- Optional block on local and upstream private addresses.
+- Optional block on local and private upstream addresses.
 - Tests with `node:test` for the rewriter, the HTTP path and the WebSocket path.
 - Dockerfile, `render.yaml`, `fly.toml`, and host notes.
