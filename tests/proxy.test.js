@@ -25,6 +25,30 @@ function loadClientHook(clientBody, pageUrl, calls) {
     if (!this.attributes) this.attributes = {};
     this.attributes[name] = value;
   };
+  FakeElement.prototype.getAttribute = function (name) {
+    return this.attributes ? this.attributes[name] : null;
+  };
+  function FakeScriptElement() {}
+  FakeScriptElement.prototype = Object.create(FakeElement.prototype);
+  FakeScriptElement.prototype.constructor = FakeScriptElement;
+  Object.defineProperty(FakeScriptElement.prototype, 'src', {
+    configurable: true,
+    enumerable: true,
+    get: function () {
+      return this._src || '';
+    },
+    set: function (value) {
+      this._src = String(value);
+      if (!this.attributes) this.attributes = {};
+      this.attributes.src = this._src;
+    },
+  });
+  function FakeTrustedURL(value) {
+    this.value = String(value);
+  }
+  FakeTrustedURL.prototype.toString = function () {
+    return this.value;
+  };
   function FakeWebSocket(url, protocols) {
     calls.sockets.push(protocols === undefined ? { url } : { url, protocols });
   }
@@ -48,6 +72,9 @@ function loadClientHook(clientBody, pageUrl, calls) {
     navigator: {},
     history: {},
     Element: FakeElement,
+    HTMLScriptElement: FakeScriptElement,
+    TrustedScriptURL: FakeTrustedURL,
+    TrustedURL: FakeTrustedURL,
     XMLHttpRequest: FakeXMLHttpRequest,
     WebSocket: FakeWebSocket,
     Worker: FakeWorker,
@@ -261,6 +288,29 @@ test('a page over 12 MB gets the hook before its first script and its WebSocket 
     ['/p/http/127.0.0.1:' + upstreamPort + '/worker.js'],
     'Worker URL is rewritten too'
   );
+});
+
+test('client hook rewrites trusted script URLs for dynamic Next.js chunks', async (t) => {
+  const proxy = createServer({ allowPrivate: true, log: false });
+  const proxyPort = await listen(proxy);
+  t.after(() => close(proxy));
+  const base = 'http://127.0.0.1:' + proxyPort;
+  const clientBody = await (await fetch(base + '/__p/client.js')).text();
+  const sandbox = loadClientHook(clientBody, base + '/p/https/www.crazygames.com/', { sockets: [], workers: [] });
+  const trusted = 'https://builds.crazygames.com/portal-web/_next/static/chunks/21550.567375bf60279fc6.js';
+  const expected = '/p/https/builds.crazygames.com/portal-web/_next/static/chunks/21550.567375bf60279fc6.js';
+
+  const script = new sandbox.HTMLScriptElement();
+  script.src = new sandbox.TrustedScriptURL(trusted);
+  assert.equal(script.src, expected, 'a TrustedScriptURL set through script.src goes through the proxy');
+  assert.equal(script.getAttribute('src'), expected, 'the stored src attribute is the proxy path');
+
+  const viaAttribute = new sandbox.HTMLScriptElement();
+  viaAttribute.setAttribute('src', new sandbox.TrustedScriptURL(trusted));
+  assert.equal(viaAttribute.getAttribute('src'), expected, 'a TrustedScriptURL set through setAttribute goes through the proxy');
+
+  assert.equal(sandbox.__PX_REWRITE__(new sandbox.TrustedURL(trusted)), expected, 'TrustedURL values are rewritten too');
+  assert.equal(sandbox.__PX_REWRITE__(new URL(trusted)), expected, 'URL objects are rewritten too');
 });
 
 test('health, home page and client script are served', async (t) => {
