@@ -1,1 +1,66 @@
-IyBNZXJpZGlhbiBQcm94eQoKTWVyaWRpYW4gUHJveHkgaXMgYSB3ZWIgcHJveHkgdGhhdCB5b3UgcnVuIHlvdXJzZWxmLiBZb3VyIGhvbWUgcGFnZSBpcyBhIHNpbmdsZQphZGRyZXNzIGJhci4gSXQgb3BlbnMgKipodHRwczovL2Jsb3hkLmlvKiogYnkgZGVmYXVsdCwgc28gQ3VkaWMgY2FuIHBsYXkgdGhlIGdhbWUKdGhyb3VnaCBoaXMgb3duIGFkZHJlc3Mgd2hlbiB0aGUgcmVhbCBvbmUgaXMgYmxvY2tlZC4KCllvdSBjYW4gdHlwZSBhbnkgYWRkcmVzcy4gVGhlIHNlcnZlciBmZXRjaGVzIHRoZSBwYWdlLCByZXdyaXRlcyBpdHMgbGlua3MsIGZpbGVzCmFuZCByZWRpcmVjdHMsIGFuZCBzZW5kcyBldmVyeXRoaW5nIGJhY2sgdW5kZXIgb25lIG9yaWdpbi4gU29ja2V0cyBwYXNzIHRocm91Z2gKdG8gYW55IGhvc3QgYW5kIHBvcnQsIHNvIGEgYnJvd3NlciBnYW1lIG9yIGFuIEVhZ2xlcmNyYWZ0IGNsaWVudCBzdGlsbCBjb25uZWN0cy4KCiMjIFJ1biBpdAoKYGBgc2gKbnBtIGluc3RhbGwKbnBtIHN0YXJ0CiMgb3BlbiBodHRwOi8vbG9jYWxob3N0OjMwMDAKYGBgCgojIyBVc2UgaXQKCjEuIE9wZW4gdGhlIHN0YXJ0IHBhZ2UuCjIuIFRoZSBhZGRyZXNzIGJhciBob2xkcyBgaHR0cHM6Ly9ibG94ZC5pb2AuIFByZXNzICoqT3BlbioqLgozLiBUaGUgZ2FtZSBsb2FkcyBhdCBgaHR0cDovL2xvY2FsaG9zdDozMDAwL3AvaHR0cHMvYmxveGQuaW8vYC4KCllvdSBjYW4gYWxzbyBvcGVuIGEgc2l0ZSBkaXJlY3RseToKYGh0dHA6Ly9sb2NhbGhvc3Q6MzAwMC9wL2h0dHBzL2Jsb3hkLmlvL2AKCiMjIEhvdyBpdCB3b3JrcwoKLSBBIHByb3hpZWQgYWRkcmVzcyBsb29rcyBsaWtlIGAvcC88c2NoZW1lPi88aG9zdD4vPHBhdGg+YC4gRm9yIGV4YW1wbGUKICBgL3AvaHR0cHMvYmxveGQuaW8vc3RhdGljL2pzL21haW4uanNgLgotIFRoZSBzZXJ2ZXIgZmV0Y2hlcyB0aGUgcGFnZSBmcm9tIHRoZSByZWFsIHNpdGUuIEl0IHJld3JpdGVzIGBocmVmYCwgYHNyY2AsCiAgYHNyY3NldGAsIGBhY3Rpb25gLCBgcG9zdGVyYCwgaW5saW5lIGBzdHlsZT0idXJsKC4uLikiYCwgYDxzdHlsZT5gIGJsb2NrcywKICBgbWV0YSByZWZyZXNoYCwgYExvY2F0aW9uYCBoZWFkZXJzLCBgTGlua2AgaGVhZGVycyBhbmQgYFNldC1Db29raWVgIGhlYWRlcnMuCi0gQ1NTIGB1cmwoKWAgYW5kIGBAaW1wb3J0YCB2YWx1ZXMgYXJlIHJld3JpdHRlbi4gSlMgYW5kIEpTT04gZmlsZXMgZ2V0IHRoZWlyCiAgYWJzb2x1dGUgc2FtZS1vcmlnaW4gVVJMcyByZXdyaXR0ZW4gdG9vLCBhbmQgdGhlIG5ldyB2YWx1ZSBzdGF5cyBhYnNvbHV0ZTogaXQKICBpcyBgaHR0cHM6Ly95b3VyLWhvc3QvcC9odHRwcy9ibG94ZC5pby9wYXRoYCwgbm90IGEgYmFyZSBgL3AvLi4uYCBwYXRoLiBTaXRlCiAgY29kZSBjYWxscyBgbmV3IFVSTCgpYCBvbiB0aG9zZSBzdHJpbmdzLCBhbmQgYSByZWxhdGl2ZSBwYXRoIHRocm93cyB0aGVyZS4KLSBBIHNtYWxsIGNsaWVudCBzY3JpcHQgKGAvX19wL2NsaWVudC5qc2ApIGlzIGluamVjdGVkIGludG8gZXZlcnkgSFRNTCBwYWdlLiBJdAogIHJld3JpdGVzIGBmZXRjaGAsIGBYTUxIdHRwUmVxdWVzdGAsIGBXZWJTb2NrZXRgLCBgRXZlbnRTb3VyY2VgLCBgc2VuZEJlYWNvbmAsCiAgYFdvcmtlcmAsIGB3aW5kb3cub3BlbmAsIGBoaXN0b3J5YCBhbmQgRE9NIGF0dHJpYnV0ZXMgYXMgdGhlIHBhZ2UgcnVucy4gVGhhdAogIGNvdmVycyBzY3JpcHQtbWFkZSByZXF1ZXN0cyBhbmQgbm9kZXMgYWRkZWQgYWZ0ZXIgbG9hZC4KLSBTb2NrZXRzIGFyZSBwYXNzZWQgdGhyb3VnaCBvbiB0aGUgSFRUUCB1cGdyYWRlIHBhdGguIFRoZSBicm93c2VyIG9wZW5zCiAgYHdzczovL3lvdXItaG9zdC9wL3dzcy9ob3N0OnBvcnQvcGF0aGAgYW5kIHRoZSBwcm94eSBvcGVucwogIGB3c3M6Ly9ob3N0OnBvcnQvcGF0aGAuIENvb2tpZSBhbmQgYE9yaWdpbmAgaGVhZGVycyBhcmUgZml4ZWQgdXAuCi0gQ29va2llcyBzdGF5IHBlciBzaXRlLiBBIGNvb2tpZSBzZXQgYnkgYGJsb3hkLmlvYCBnZXRzIHRoZSBwYXRoCiAgYC9wL2h0dHBzL2Jsb3hkLmlvYCwgc28gaXQgaXMgbmV2ZXIgc2VudCB0byBhbm90aGVyIHByb3hpZWQgc2l0ZS4KLSBMYXJnZSBhbmQgYmluYXJ5IHJlc3BvbnNlcyBhcmUgc3RyZWFtZWQuIEhUTUwgdXAgdG8gMTIgTUIgaXMgYnVmZmVyZWQgc28gaXRzCiAgbGlua3MgY2FuIGJlIHJld3JpdHRlbjsgbGFyZ2VyIEhUTUwgaXMgc3RyZWFtZWQgd2l0aCB0aGUgY2xpZW50IGhvb2sgaW5qZWN0ZWQKICBpbiBpdHMgZmlyc3QgcGFydC4gQ29tcHJlc3Npb24gaXMgb24gZm9yIHRleHQuCi0gV2hlbiBXZWJTb2NrZXQgdXBncmFkZXMgYXJlIGJsb2NrZWQsIHRoZSBjbGllbnQgaG9vayBjYW4gbW92ZSBhIHNvY2tldCBvbnRvCiAgb3JkaW5hcnkgSFRUUFMgcmVxdWVzdHMgYXQgYC9fX3AvcGlwZS88aG9zdD46PHBvcnQ+LzxwYXRoPmA6IFBPU1QgcmVxdWVzdHMKICBjYXJyeSBvdXRnb2luZyBieXRlcyBhbmQgYSBzdHJlYW1pbmcgR0VUICh3aXRoIGEgcG9sbGluZyBHRVQgZmFsbGJhY2spIGNhcnJpZXMKICBpbmNvbWluZyBieXRlcy4gQm90aCBzaWRlcyB1c2Ugb25lIHVwc3RyZWFtIFRDUC9UTFMgY29ubmVjdGlvbi4KLSBgL2hlYWx0aHpgIHJldHVybnMgYHsic3RhdHVzIjoib2sifWAgZm9yIHVwdGltZSBjaGVja3MuCgojIyBFYWdsZXJjcmFmdCBhbmQgb3RoZXIgZ2FtZSBzZXJ2ZXJzCgpBIGdhbWUgY2xpZW50IHRoYXQgcnVucyBpbiB0aGUgYnJvd3NlciBvcGVucyBpdHMgb3duIHNvY2tldCB0byBhIHNlcnZlciBhZGRyZXNzCnRoYXQgdGhlIHBsYXllciB0eXBlcy4gTWVyaWRpYW4gUHJveHkgY2FycmllcyB0aGF0IHNvY2tldC4KCiMjIyBVc2UgdGhlIFJlbGF5IHRhYgoKMS4gT3BlbiB0aGUgc3RhcnQgcGFnZSBhbmQgY2hvb3NlICoqUmVsYXkqKi4KMi4gVHlwZSB0aGUgYWRkcmVzcyB5b3VyIGNsaWVudCB1c2VzLiBCb3RoIGZvcm1zIHdvcms6CiAgIC0gYHdzczovL3NlcnZlci5leGFtcGxlLmNvbQo
+# Meridian Proxy
+
+Meridian Proxy is a web proxy that you run yourself. Your home page is a single
+address bar. It opens **https://bloxd.io** by default, so Cudic can play the game
+through his own address when the real one is blocked.
+
+You can type any address. The server fetches the page, rewrites its links, files
+and redirects, and sends everything back under one origin. Sockets pass through
+to any host and port, so a browser game or an Eaglercraft client still connects.
+
+## Run it
+
+```sh
+npm install
+npm start
+# open http://localhost:3000
+```
+
+## Use it
+
+1. Open the start page.
+2. The address bar holds `https://bloxd.io`. Press **Open**.
+3. The game loads at `http://localhost:3000/p/https/bloxd.io/`.
+
+You can also open a site directly:
+`http://localhost:3000/p/https/bloxd.io/`
+
+## How it works
+
+- A proxied address looks like `/p/<scheme>/<host>/<path>`. For example
+  `/p/https/bloxd.io/static/js/main.js`.
+- The server fetches the page from the real site. It rewrites `href`, `src`,
+  `srcset`, `action`, `poster`, inline `style="url(...)"`, `<style>` blocks,
+  `meta refresh`, `Location` headers, `Link` headers and `Set-Cookie` headers.
+- CSS `url()` and `@import` values are rewritten. JS and JSON files get their
+  absolute same-origin URLs rewritten too, and the new value stays absolute: it
+  is `https://your-host/p/https/bloxd.io/path`, not a bare `/p/...` path. Site
+  code calls `new URL()` on those strings, and a relative path throws there.
+- A small client script (`/__p/client.js`) is injected into every HTML page. It
+  rewrites `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`,
+  `Worker`, `window.open`, `history` and DOM attributes as the page runs. That
+  covers script-made requests and nodes added after load.
+- Sockets are passed through on the HTTP upgrade path. The browser opens
+  `wss://your-host/p/wss/host:port/path` and the proxy opens
+  `wss://host:port/path`. Cookie and `Origin` headers are fixed up.
+- Cookies stay per site. A cookie set by `bloxd.io` gets the path
+  `/p/https/bloxd.io`, so it is never sent to another proxied site.
+- Large and binary responses are streamed. HTML up to 12 MB is buffered so its
+  links can be rewritten; larger HTML is streamed with the client hook injected
+  in its first part. Compression is on for text.
+- When WebSocket upgrades are blocked, the client hook can move a socket onto
+  ordinary HTTPS requests at `/__p/pipe/<host>:<port>/<path>`: POST requests
+  carry outgoing bytes and a streaming GET (with a polling GET fallback) carries
+  incoming bytes. Both sides use one upstream TCP/TLS connection.
+- `/healthz` returns `{"status":"ok"}` for uptime checks.
+
+## Eaglercraft and other game servers
+
+A game client that runs in the browser opens its own socket to a server address
+that the player types. Meridian Proxy carries that socket.
+
+### Use the Relay tab
+
+1. Open the start page and choose **Relay**.
+2. Type the address your client uses. Both forms work:
+   - `wss://server.example.com
