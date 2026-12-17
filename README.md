@@ -40,6 +40,9 @@ You can also open a site directly:
   rewrites `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`,
   `Worker`, `window.open`, `history` and DOM attributes as the page runs. That
   covers script-made requests and nodes added after load.
+- The client hook also rewrites `TrustedScriptURL`, `TrustedURL` and `URL`
+  objects. Next.js sites such as CrazyGames load dynamic chunks from an asset
+  host through Trusted Types; those chunks now go through the proxy too.
 - Sockets are passed through on the HTTP upgrade path. The browser opens
   `wss://your-host/p/wss/host:port/path` and the proxy opens
   `wss://host:port/path`. Cookie and `Origin` headers are fixed up.
@@ -254,8 +257,8 @@ socket that is relayed through the proxy, and a 12.5 MB HTML page whose hook is
 injected before its first script. They also cover the HTTPS pipe: ordered bytes
 with a 1 MB loopback burst, heartbeats and polling, a blocked WebSocket falling
 back from the page hook, a 1.20.6 binary frame whose caller reuses the buffer
-right after `send()`, and real TuffNET and CarrotCraft handshakes through the
-pipe. `tests/browser-pipe-harness.js` serves a page for a real browser check
+right after `send()`, TrustedScriptURL and URL values used by dynamic Next.js
+loaders, and real TuffNET and CarrotCraft handshakes through the pipe. `tests/browser-pipe-harness.js` serves a page for a real browser check
 with native WebSockets blocked.
 
 ## Limits
