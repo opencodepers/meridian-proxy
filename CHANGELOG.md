@@ -157,6 +157,6 @@ First release.
   compression for text.
 - Health endpoint at `/healthz`.
 - Styled error page when a site refuses the connection.
-- Optional block on local and upstream private addresses.
+- Optional block on local and private upstream addresses.
 - Tests with `node:test` for the rewriter, the HTTP path and the WebSocket path.
 - Dockerfile, `render.yaml`, `fly.toml`, and host notes.
