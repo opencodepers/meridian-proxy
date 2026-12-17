@@ -83,7 +83,22 @@
     return socketBase() + PREFIX + scheme + '/' + hostPart + rest;
   }
 
+  function trustedUrl(value) {
+    if (!value || typeof value !== 'object') return value;
+    try {
+      if (typeof TrustedScriptURL !== 'undefined' && value instanceof TrustedScriptURL) return String(value);
+      if (typeof TrustedURL !== 'undefined' && value instanceof TrustedURL) return String(value);
+      if (value instanceof URL) return String(value);
+      var tag = Object.prototype.toString.call(value);
+      if (tag === '[object TrustedScriptURL]' || tag === '[object TrustedURL]') return String(value);
+    } catch (error) {
+      /* keep the original value */
+    }
+    return value;
+  }
+
   function rewrite(value) {
+    value = trustedUrl(value);
     if (typeof value !== 'string' || !value) return value;
     if (SKIP.test(value)) return value;
     if (isProxied(value)) return value;

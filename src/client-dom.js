@@ -2,9 +2,11 @@
   Element.prototype.setAttribute = function (name, value) {
     try {
       var lower = String(name).toLowerCase();
-      if (typeof value === 'string') {
-        if (URL_ATTRS.indexOf(lower) !== -1) value = rewrite(value);
-        else if (lower === 'srcset' || lower === 'imagesrcset') value = rewriteSrcset(value);
+      if (URL_ATTRS.indexOf(lower) !== -1) {
+        var rewritten = rewrite(value);
+        if (typeof rewritten === 'string') value = rewritten;
+      } else if (typeof value === 'string') {
+        if (lower === 'srcset' || lower === 'imagesrcset') value = rewriteSrcset(value);
         else if (lower === 'style') value = rewriteCssText(value);
       }
     } catch (error) {
