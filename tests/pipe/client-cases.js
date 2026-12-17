@@ -155,3 +155,52 @@ test('client hook snapshots binary frames before the caller reuses the buffer', 
   assert.equal(nativeCalls.length, 0, 'the forced pipe test never built a native socket');
 });
 
+test('socket listeners passed as objects with handleEvent get open, message and close events', async (t) => {
+  const upstream = http.createServer((req, res) => {
+    res.writeHead(404);
+    res.end();
+  });
+  const wss = new WebSocketServer({ server: upstream, path: '/echo' });
+  wss.on('connection', (socket) => {
+    socket.on('message', (data, isBinary) => socket.send(data, { binary: isBinary }));
+  });
+  const upstreamPort = await listen(upstream);
+  const proxy = createServer({ allowPrivate: true, log: false, pipe: { heartbeatMs: 300, endedTtlMs: 300 } });
+  const proxyPort = await listen(proxy);
+
+  t.after(async () => {
+    proxy.closePipe();
+    proxy.closeAllConnections();
+    await close(proxy);
+    wss.clients.forEach((client) => client.terminate());
+    wss.close();
+    await close(upstream);
+  });
+
+  const base = 'http://127.0.0.1:' + proxyPort;
+  const pageUrl = base + '/p/http/127.0.0.1:' + upstreamPort + '/test-page';
+  const { sandbox } = loadClientInSandbox(pageUrl, createBlockedWebSocket([]), { search: '?__px_pipe=1' });
+  const ws = new sandbox.WebSocket('ws://127.0.0.1:' + upstreamPort + '/echo');
+  ws.binaryType = 'arraybuffer';
+  const events = [];
+  const removed = { handleEvent() { events.push('removed'); } };
+  const openListener = { handleEvent() { events.push('open'); ws.send('hello'); } };
+  const messageListener = {
+    handleEvent(event) {
+      events.push('text:' + String(event.data));
+      ws.close();
+    },
+  };
+  const closeListener = { handleEvent(event) { events.push('close:' + event.code); } };
+  ws.addEventListener('open', removed);
+  ws.removeEventListener('open', removed);
+  ws.addEventListener('open', openListener);
+  ws.addEventListener('message', messageListener);
+  ws.addEventListener('close', closeListener);
+
+  await waitUntil(() => events.includes('text:hello') && events.some((e) => e.startsWith('close:')), 10000, 'object listener echo');
+  assert.ok(events.includes('open'), 'the handleEvent object got the open event');
+  assert.ok(events.includes('text:hello'), 'the handleEvent object got the echoed message');
+  assert.ok(!events.includes('removed'), 'removeEventListener removed the object listener');
+});
+
