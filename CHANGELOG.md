@@ -2,6 +2,31 @@
 
 All notable changes to this project are in this file.
 
+## 1.6.1 — 2026-12-17
+
+Fix: CrazyGames stayed on its loading skeletons and never showed the game list.
+
+- Cause: CrazyGames' inline `__NEXT_DATA__` carries an `assetPrefix` on
+  `https://builds.crazygames.com/portal-web`. Next.js sets its chunk loader to
+  that direct base and passes each script URL as a `TrustedScriptURL` object.
+  The client hook only rewrote strings, so `HTMLScriptElement.src` kept the
+  direct URL. On a network that blocks direct hosts those chunks fail and the
+  game list never renders; a browser with direct access hides the bug.
+- Fix: `src/client.js` now converts `TrustedScriptURL`, `TrustedURL` and `URL`
+  objects before rewriting URLs. `src/client-dom.js` also applies the rewrite
+  to all URL attributes in `setAttribute`, including trusted values.
+- Regression test: `tests/proxy.test.js` sets a CrazyGames-style chunk URL from
+  a `TrustedScriptURL` through `script.src` and `setAttribute` and requires the
+  proxy path. It fails before this fix.
+- Proven in Chrome with direct requests blocked: CrazyGames loaded its game
+  cards through the proxy instead of staying on skeletons. Existing
+  EaglercraftX 1.20.6 and 1.8.8 joins still work.
+- 35 tests pass.
+- README: notes Trusted Types and URL objects in the client hook and the new
+  regression test.
+- Version bumped to 1.6.1 in `package.json`, the home page footer, and the
+  health check.
+
 ## 1.6.0 — 2026-12-17
 
 Fix: the EaglercraftX 1.20.6 WASM-GC client showed its server list and pinged
@@ -157,6 +182,6 @@ First release.
   compression for text.
 - Health endpoint at `/healthz`.
 - Styled error page when a site refuses the connection.
-- Optional block on local and private upstream addresses.
+- Optional block on local and upstream private addresses.
 - Tests with `node:test` for the rewriter, the HTTP path and the WebSocket path.
 - Dockerfile, `render.yaml`, `fly.toml`, and host notes.
