@@ -91,8 +91,10 @@
       var list = listeners[type] || [];
       var copy = list.slice();
       for (var i = 0; i < copy.length; i += 1) {
+        var listener = copy[i];
         try {
-          copy[i].call(self, event);
+          if (typeof listener === 'function') listener.call(self, event);
+          else if (listener && typeof listener.handleEvent === 'function') listener.handleEvent(event);
         } catch (error) {
           setTimeout(function () {
             throw error;
@@ -102,7 +104,7 @@
     }
 
     self.addEventListener = function (type, fn) {
-      if (typeof fn !== 'function') return;
+      if (typeof fn !== 'function' && !(fn && typeof fn.handleEvent === 'function')) return;
       if (!listeners[type]) listeners[type] = [];
       if (listeners[type].indexOf(fn) === -1) listeners[type].push(fn);
     };
